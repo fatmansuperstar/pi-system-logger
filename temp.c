@@ -38,15 +38,31 @@ void create_timestamp(char timestamp[], int size){
 	local_time = localtime(&now);
 
 	//Formats the timestamp to include the date and 12 hour time
-	strftime(timestamp, size, "%x - %r: ", local_time);
+	strftime(timestamp, size, "%F %T", local_time);
 
 
+}
+
+void log_write(FILE *log, char *timestamp, double temperature){
+	fprintf(log, "%s,%.2f\n", timestamp, temperature);
+	fflush(log);
 }
 
 int main(){
 
 	int size = 30;
 	char timestamp[size];
+	FILE *csv = fopen("temps.csv", "a");
+	if (csv == NULL){
+		perror("Error opening file");
+		return 1;
+	}
+
+	fseek(csv, 0, SEEK_END);
+	long file_length = ftell(csv);
+	if (file_length == 0){
+		fprintf(csv, "%s,%s\n", "Timestamp", "Temperature_C");
+	}
 
 	for (int i = 0; i < 10; i++){
 
@@ -54,17 +70,21 @@ int main(){
 
 		if (temperature < -999){
 			return 1;
+			fclose(csv);
 		}
 
 		create_timestamp(timestamp, size);
 
 		printf("%s %.2f° Celsius\n", timestamp, temperature);
 
+		log_write(csv, timestamp, temperature);
+
 		//waits two seconds before running loop again
 		sleep(2);
 
 	}
 
+	fclose(csv);
 	return 0;
 
 }
